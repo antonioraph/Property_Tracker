@@ -26,6 +26,17 @@
   function escapeHTML(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  function ordinalDay(n) {
+    var d = Number(n || 1);
+    var mod100 = d % 100;
+    if (mod100 >= 11 && mod100 <= 13) return d + 'th';
+    switch (d % 10) {
+      case 1: return d + 'st';
+      case 2: return d + 'nd';
+      case 3: return d + 'rd';
+      default: return d + 'th';
+    }
+  }
   function showToast(msg, isError) {
     var t = document.getElementById('toast');
     t.textContent = msg;
@@ -48,8 +59,9 @@
     var todayDay = new Date().getDate();
     var dueDay = Number(p.dueDay || 1);
     var grace = Number(p.graceDays || 5);
-    if (todayDay > dueDay + grace) return { code: 'Late', label: 'Past Due (Due ' + dueDay + 'th)', badge: 'b-late' };
-    return { code: 'Due', label: 'Due ' + dueDay + 'th', badge: 'b-due' };
+    var ord = ordinalDay(dueDay);
+    if (todayDay > dueDay + grace) return { code: 'Late', label: 'Past Due (Due ' + ord + ')', badge: 'b-late' };
+    return { code: 'Due', label: 'Due ' + ord, badge: 'b-due' };
   }
 
   function getLeaseBadge(leaseEnd) {
@@ -461,7 +473,6 @@
     properties = await R.getAllProperties();
     allPhotos = await R.getAllPhotos();
 
-    // Seed 102 Church St, Bethesda, OH on first launch if empty
     if (!properties.length) {
       var seed = {
         id: 'prop_church_102',
