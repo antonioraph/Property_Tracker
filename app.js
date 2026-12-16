@@ -5,6 +5,7 @@
 
   var SYNC_CODE_KEY = 'ohvertime_roster_sync_code_v1';
   var SHARED_PROPS_KEY = 'ohvertime_shared_properties_v1';
+  var RECEIPT_APP_URL = 'https://antonioraph.github.io/rent-receipts/';
   var CLOUD_BASE_URL = 'https://ohvertime-ledger-default-rtdb.firebaseio.com/rosters';
 
   var properties = [];
@@ -45,6 +46,16 @@
     t.style.display = 'block';
     clearTimeout(window._toastTimer);
     window._toastTimer = setTimeout(function () { t.style.display = 'none'; }, 2400);
+  }
+
+  function buildReceiptLink(p) {
+    var params = new URLSearchParams({
+      property: p.address || '',
+      tenant: p.tenant || '',
+      amount: String(p.rent || ''),
+      date: todayISO()
+    });
+    return RECEIPT_APP_URL + '?' + params.toString();
   }
 
   function publishSharedAddresses() {
@@ -223,6 +234,9 @@
       var payToggle = p.occupancy === 'Occupied'
         ? '<button type="button" class="chip-btn pay" data-action="toggle-pay" data-id="' + escapeHTML(p.id) + '">' + (st.code === 'Paid' ? '&#10003; Paid (Undo)' : 'Mark Paid') + '</button>'
         : '';
+      var receiptBtn = p.occupancy === 'Occupied'
+        ? '<a href="' + escapeHTML(buildReceiptLink(p)) + '" class="chip-btn pay">&#129534; Receipt</a>'
+        : '';
 
       return '<div class="prop-card">' + coverHtml + '<div class="prop-body">' +
         '<div class="prop-top"><div><h3 class="prop-addr">' + escapeHTML(p.address) + '</h3>' +
@@ -237,7 +251,7 @@
         '<div><div class="info-lbl">Lease Term</div><div class="info-val">' + escapeHTML((p.leaseStart || '—') + ' to ' + (p.leaseEnd || 'MTM')) + '</div></div>' +
         '</div>' +
         (p.notes ? '<div style="font-size:0.78rem;color:var(--muted);margin-bottom:8px;">' + escapeHTML(p.notes) + '</div>' : '') +
-        '<div class="action-bar">' + payToggle + callBtn +
+        '<div class="action-bar">' + payToggle + receiptBtn + callBtn +
         '<button type="button" class="chip-btn brand" data-action="photos" data-id="' + escapeHTML(p.id) + '">&#128247; Photos (' + unitPhotos.length + ')</button>' +
         '<button type="button" class="chip-btn" data-action="edit" data-id="' + escapeHTML(p.id) + '">Edit</button>' +
         '<button type="button" class="chip-btn" data-action="delete" data-id="' + escapeHTML(p.id) + '">Delete</button>' +
@@ -305,12 +319,17 @@
       if (act === 'toggle-pay') {
         var mo = currentMonthKey();
         prop.paidMonths = prop.paidMonths || {};
-        if (prop.paidMonths[mo]) delete prop.paidMonths[mo];
-        else prop.paidMonths[mo] = todayISO();
+        var markingPaid = !prop.paidMonths[mo];
+        if (markingPaid) prop.paidMonths[mo] = todayISO();
+        else delete prop.paidMonths[mo];
         await R.putProperty(prop);
         if (syncCode) scheduleCloudSync();
         renderRoster();
-        showToast(prop.paidMonths[mo] ? 'Marked Rent Paid for ' + mo : 'Marked Unpaid');
+        if (markingPaid && confirm('Marked Rent Paid for ' + mo + '. Open Rent Receipt generator pre-filled for ' + (prop.tenant || prop.address) + '?')) {
+          window.location.href = buildReceiptLink(prop);
+          return;
+        }
+        showToast(markingPaid ? 'Marked Rent Paid for ' + mo : 'Marked Unpaid');
       } else if (act === 'photos') {
         openGalleryModal(id);
       } else if (act === 'edit') {
