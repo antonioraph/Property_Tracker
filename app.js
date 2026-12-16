@@ -58,9 +58,13 @@
     return RECEIPT_APP_URL + '?' + params.toString();
   }
 
-  function publishSharedAddresses() {
+    function publishSharedAddresses() {
     var addrs = properties.map(function (p) { return p.address; }).filter(Boolean);
     R.safeStorage.set(SHARED_PROPS_KEY, JSON.stringify(addrs));
+    var roster = properties.map(function (p) {
+      return { property: p.address, tenant: p.tenant || '', rent: Number(p.rent || 800) };
+    }).filter(function (r) { return r.property; });
+    R.safeStorage.set('ohvertime_shared_roster_v1', JSON.stringify(roster));
   }
 
   function getRentStatus(p) {
