@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ohvertime Properties LLC — Property &amp; Tenant Roster</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OHV Roster" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
+  <link id="dynamic-favicon" rel="icon" type="image/png" href="" />
+  <link id="dynamic-manifest" rel="manifest" href="" />
+  <style>
+    :root {
+      --bg: #080d18;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --brand: #3b82f6;
+      --brand-soft: rgba(59, 130, 246, 0.16);
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.16);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 90px; line-height: 1.4; }
+    button { cursor: pointer; touch-action: manipulation; }
+    header { position: sticky; top: 0; z-index: 30; background: rgba(8, 13, 24, 0.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-badge { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(145deg, #1e293b, #0f172a); border: 1.5px solid rgba(59, 130, 246, 0.6); display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+    .brand-badge svg { width: 16px; height: 9px; stroke: var(--brand); fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .brand-badge span { font-size: 0.72rem; font-weight: 800; color: #fff; line-height: 1; margin-top: 1px; }
+    .brand-text { min-width: 0; }
+    .brand-text h1 { margin: 0; font-size: 0.95rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { display: flex; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+    .brand-text span { font-size: 0.68rem; color: #60a5fa; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .sync-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.64rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
+    .sync-pill.online { background: var(--ok-soft); border-color: rgba(16,185,129,0.4); color: #34d399; }
+    .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-header { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; font-size: 0.76rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+    .btn-header.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .container { max-width: 780px; margin: 0 auto; padding: 14px; }
+    .alert-banner { background: var(--danger-soft); border: 1px solid rgba(239, 68, 68, 0.45); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.8rem; color: #fecaca; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 600px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 11px 12px; }
+    .kpi-label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; }
+    .kpi-val { font-size: 1.18rem; font-weight: 800; margin-top: 3px; }
+    .kpi-sub { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+    .filter-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .filter-row input, .filter-row select { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 9px 11px; font-size: 0.84rem; }
+    .prop-list { display: flex; flex-direction: column; gap: 12px; }
+    .prop-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .prop-cover { width: 100%; height: 155px; object-fit: cover; display: block; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .prop-body { padding: 14px; }
+    .prop-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .prop-addr { font-size: 1rem; font-weight: 800; margin: 0; }
+    .prop-unit { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0; }
+    .badge { font-size: 0.67rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .b-paid { background: var(--ok-soft); color: #34d399; }
+    .b-due { background: var(--warn-soft); color: #fbbf24; }
+    .b-late { background: var(--danger-soft); color: #fca5a5; }
+    .b-vacant { background: var(--surface-2); color: var(--muted); }
+    .b-lease { background: var(--brand-soft); color: #60a5fa; }
+    .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin: 10px 0; font-size: 0.8rem; }
+    .info-lbl { font-size: 0.66rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .info-val { font-weight: 700; margin-top: 1px; }
+    .action-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 10px; font-size: 0.74rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+    .chip-btn.pay { background: var(--ok-soft); border-color: rgba(16,185,129,0.45); color: #34d399; }
+    .chip-btn.brand { background: var(--brand-soft); border-color: rgba(59,130,246,0.45); color: #60a5fa; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 15px; margin-bottom: 14px; }
+    .card-title { font-size: 0.94rem; font-weight: 800; margin: 0 0 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 11px; }
+    @media (min-width: 560px) { .form-grid.two-col { grid-template-columns: 1fr 1fr; } }
+    .field label { display: block; font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px; }
+    .field input, .field select, .field textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 10px; padding: 11px 12px; font-size: 0.92rem; font-family: inherit; outline: none; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--brand); }
+    .btn-submit { width: 100%; margin-top: 14px; padding: 13px; border-radius: 12px; border: none; background: var(--brand); color: #fff; font-size: 0.95rem; font-weight: 800; }
+    .photo-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .photo-tile { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); aspect-ratio: 1; background: var(--bg); }
+    .photo-tile img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+    .photo-tile button { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.75); color: #fff; border: none; border-radius: 6px; padding: 2px 6px; font-size: 0.7rem; font-weight: 800; }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(17, 24, 39, 0.97); backdrop-filter: blur(10px); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(3, 1fr); padding: 7px 6px calc(7px + env(safe-area-inset-bottom)); z-index: 35; }
+    .nav-btn { background: none; border: none; color: var(--muted); font-size: 0.72rem; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; }
+    .nav-btn.active { color: #60a5fa; }
+    .nav-icon { font-size: 1.15rem; line-height: 1; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 500px; max-height: 88vh; overflow-y: auto; padding: 16px; }
+    .storage-meter { height: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+    .storage-fill { height: 100%; background: linear-gradient(90deg, var(--brand), var(--ok)); }
+    .code-box { font-family: monospace; font-size: 1.12rem; font-weight: 800; letter-spacing: 0.08em; color: #60a5fa; background: var(--bg); border: 1px solid rgba(59, 130, 246, 0.45); border-radius: 10px; padding: 10px 12px; text-align: center; }
+    .toast { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: #10b981; color: #052e16; font-weight: 800; font-size: 0.82rem; padding: 8px 16px; border-radius: 999px; z-index: 60; display: none; max-width: 92vw; text-align: center; }
+    .hidden { display: none !important; }
+    .empty-state { text-align: center; padding: 28px 14px; color: var(--muted); font-size: 0.86rem; background: var(--surface); border: 1px dashed var(--border); border-radius: 14px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-badge" aria-hidden="true">
+      <svg viewBox="0 0 24 12"><polyline points="2 10 12 2 22 10"></polyline></svg>
+      <span>OHV</span>
+    </div>
+    <div class="brand-text">
+      <h1>OHVERTIME PROPERTIES LLC</h1>
+      <div class="brand-sub">
+        <span>Property &amp; Tenant Roster</span>
+        <button type="button" class="sync-pill" id="header-sync-pill">
+          <span class="sync-dot"></span>
+          <span id="header-sync-label">Loading...</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn-header" id="btn-top-sync">Sync</button>
+    <button type="button" class="btn-header primary" id="btn-top-add">+ Unit</button>
+  </div>
+</header>
+
+<div id="toast" class="toast">Saved</div>
+
+<div class="container">
+  <div id="script-warning" class="alert-banner">
+    <div><strong>Engine Check:</strong> Make sure <code>db.js</code> and <code>app.js</code> are in the same GitHub folder as <code>index.html</code>.</div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Active Units</div><div class="kpi-val" id="kpi-units">0</div><div class="kpi-sub" id="kpi-occ-sub">0 occupied</div></div>
+    <div class="kpi"><div class="kpi-label">Monthly Rent Roll</div><div class="kpi-val" style="color:#34d399" id="kpi-rent">$0</div><div class="kpi-sub" id="kpi-collected-sub">$0 paid this mo</div></div>
+    <div class="kpi"><div class="kpi-label">Deposits Held</div><div class="kpi-val" style="color:#60a5fa" id="kpi-deposits">$0</div><div class="kpi-sub">Escrow / Liability</div></div>
+    <div class="kpi"><div class="kpi-label">Lease Alerts</div><div class="kpi-val" style="color:#fbbf24" id="kpi-alerts">0</div><div class="kpi-sub">Expiring &le; 60d</div></div>
+  </div>
+
+  <!-- TAB 1: ROSTER -->
+  <section id="tab-roster">
+    <div class="filter-row">
+      <input type="text" id="filter-search" placeholder="Search address, tenant, phone..." />
+      <select id="filter-status">
+        <option value="ALL">All Units</option>
+        <option value="Occupied">Occupied</option>
+        <option value="Vacant">Vacant / Rehab</option>
+        <option value="Unpaid">Rent Due / Late</option>
+      </select>
+    </div>
+    <div id="roster-list" class="prop-list"></div>
+  </section>
+
+  <!-- TAB 2: ADD / EDIT PROPERTY & TENANT -->
+  <section id="tab-form" class="hidden">
+    <div class="card">
+      <div class="card-title">
+        <span id="form-heading">Add Property / Rental Unit</span>
+        <button type="button" class="chip-btn" id="btn-cancel-form">Cancel</button>
+      </div>
+      <form id="property-form">
+        <input type="hidden" id="prop-id" />
+        <div class="form-grid two-col">
+          <div class="field"><label>Street Address</label><input type="text" id="prop-address" placeholder="e.g. 102 Church St, Bethesda, OH" required /></div>
+          <div class="field"><label>Unit / Property Type</label><input type="text" id="prop-unit" placeholder="e.g. Single Family, Apt A, Duplex" /></div>
+        </div>
+        <div class="form-grid two-col" style="margin-top:11px;">
+          <div class="field">
+            <label>Occupancy Status</label>
+            <select id="prop-occupancy">
+              <option value="Occupied">Occupied (Active Lease)</option>
+              <option value="Vacant">Vacant / Turn / Rehab</option>
+            </select>
+          </div>
+          <div class="field"><label>Tenant Full Name</label><input type="text" id="prop-tenant" placeholder="e.g. Tylee Davis" /></div>
+        </div>
+        <div class="form-grid two-col" style="margin-top:11px;">
+          <div class="field"><label>Tenant Phone (Call / Text)</label><input type="tel" id="prop-phone" placeholder="e.g. 740-555-0192" /></div>
+          <div class="field"><label>Tenant Email</label><input type="email" id="prop-email" placeholder="tenant@email.com" /></div>
+        </div>
+        <div class="form-grid two-col" style="margin-top:11px;">
+          <div class="field"><label>Monthly Rent ($)</label><input type="number" id="prop-rent" step="1" min="0" inputmode="decimal" placeholder="800" required /></div>
+          <div class="field"><label>Security Deposit Held ($)</label><input type="number" id="prop-deposit" step="1" min="0" inputmode="decimal" placeholder="800" /></div>
+        </div>
+        <div class="form-grid two-col" style="margin-top:11px;">
+          <div class="field">
+            <label>Rent Due Day of Month</label>
+            <select id="prop-due-day">
+              <option value="1">1st of Month</option>
+              <option value="5">5th of Month</option>
+              <option value="10">10th of Month</option>
+              <option value="15">15th of Month</option>
+              <option value="20">20th of Month</option>
+              <option value="25">25th of Month</option>
+            </select>
+          </div>
+          <div class="field"><label>Grace Period (Days)</label><input type="number" id="prop-grace" min="0" max="15" value="5" /></div>
+        </div>
+        <div class="form-grid two-col" style="margin-top:11px;">
+          <div class="field"><label>Lease Start Date</label><input type="date" id="prop-lease-start" /></div>
+          <div class="field"><label>Lease End Date</label><input type="date" id="prop-lease-end" /></div>
+        </div>
+        <div class="field" style="margin-top:11px;">
+          <label>Property / Lease Notes (Utilities, Pets, Lockbox, Rehab)</label>
+          <textarea id="prop-notes" rows="2" placeholder="e.g. Tenant pays electric/gas; water included. 12-mo lease."></textarea>
+        </div>
+        <button type="submit" class="btn-submit">Save Property &amp; Tenant</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- TAB 3: BACKUP & PORTFOLIO TOOLS -->
+  <section id="tab-tools" class="hidden">
+    <div class="card">
+      <div class="card-title"><span>Portfolio Backup &amp; Sync</span><span style="font-size:0.72rem;color:var(--muted)">IndexedDB Vault</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-header primary" id="btn-tool-sync">IndexedDB &amp; Cloud Sync</button>
+        <button type="button" class="btn-header" id="btn-tool-csv">Export Rent Roll CSV</button>
+        <button type="button" class="btn-header" id="btn-tool-json">Full Backup JSON</button>
+        <label class="btn-header" style="cursor:pointer;">Restore JSON<input type="file" id="input-import-json" accept=".json" class="hidden" /></label>
+      </div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;">
+        <img id="icon-preview-img" alt="OHV Roster Icon" style="width:44px;height:44px;border-radius:10px;border:1px solid var(--border);" />
+        <div style="font-size:0.74rem;color:var(--muted);"><strong style="color:var(--text);">OHV Property Roster Icon Ready</strong><br />Tap Share / Menu &rarr; <em>Add to Home Screen</em> to install.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="bottom-nav">
+  <button type="button" class="nav-btn active" id="nav-roster"><span class="nav-icon">&#127968;</span><span>Properties</span></button>
+  <button type="button" class="nav-btn" id="nav-form"><span class="nav-icon">&#10133;</span><span>Add Unit</span></button>
+  <button type="button" class="nav-btn" id="nav-tools"><span class="nav-icon">&#9881;&#65039;</span><span>Sync &amp; Backup</span></button>
+</nav>
+
+<!-- PHOTO GALLERY MODAL -->
+<div id="gallery-modal" class="modal-backdrop">
+  <div class="modal">
+    <div class="card-title"><span id="gallery-title">Property Photos</span><button type="button" class="chip-btn" id="btn-close-gallery">Close</button></div>
+    <input type="hidden" id="gallery-prop-id" />
+    <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <input type="file" id="gallery-photo-input" accept="image/*" multiple class="hidden" />
+      <button type="button" class="btn-header primary" id="btn-add-gallery-photo" style="flex:1;justify-content:center;padding:10px;">&#128247; Add Property / Inspection Photos</button>
+    </div>
+    <div id="gallery-grid" class="photo-strip"></div>
+  </div>
+</div>
+
+<!-- FULL PHOTO VIEWER -->
+<div id="photo-view-modal" class="modal-backdrop">
+  <div class="modal" style="max-width:540px;">
+    <div class="card-title"><span>Photo Preview</span><button type="button" class="chip-btn" id="btn-close-photoview">Close</button></div>
+    <img id="photo-view-img" alt="Full property photo" style="width:100%;border-radius:10px;border:1px solid var(--border);display:block;" />
+  </div>
+</div>
+
+<!-- SYNC MODAL -->
+<div id="sync-modal" class="modal-backdrop">
+  <div class="modal">
+    <div class="card-title"><span>IndexedDB Storage &amp; Cloud Sync</span><button type="button" class="chip-btn" id="btn-close-sync">Close</button></div>
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;font-weight:700;">
+        <span>IndexedDB Photo Vault</span>
+        <span id="idb-persist-badge" style="color:#34d399;">Checking lock...</span>
+      </div>
+      <div class="storage-meter"><div id="idb-meter-fill" class="storage-fill" style="width:4%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--muted);"><span id="idb-used-text">Used: 0 KB</span><span id="idb-quota-text">Available: Checking...</span></div>
+      <div style="font-size:0.72rem;color:var(--muted);margin-top:6px;" id="idb-counts-text">0 properties &bull; 0 photos stored locally</div>
+    </div>
+    <div id="sync-active-box" class="hidden">
+      <div class="code-box" id="active-sync-code-display">OHV-ROSTER-XXXX</div>
+      <div style="font-size:0.72rem;color:var(--muted);text-align:center;margin-top:5px;" id="sync-last-status">Connected</div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button type="button" class="btn-header primary" id="btn-sync-now" style="flex:1;justify-content:center;">Sync Now</button>
+        <button type="button" class="btn-header" id="btn-copy-sync" style="flex:1;justify-content:center;">Copy Code</button>
+        <button type="button" class="chip-btn" id="btn-disconnect-sync">Unlink</button>
+      </div>
+    </div>
+    <div id="sync-setup-box">
+      <button type="button" class="btn-submit" id="btn-create-sync" style="margin-top:0;margin-bottom:10px;">Generate Roster Sync Code</button>
+      <div class="inline-row" style="display:flex;gap:8px;">
+        <input type="text" id="join-sync-input" placeholder="e.g. OHV-ROSTER-A7K9" style="flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 12px;font-size:0.9rem;text-transform:uppercase;font-family:monospace;" />
+        <button type="button" class="btn-header primary" id="btn-join-sync">Connect</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
