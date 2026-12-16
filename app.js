@@ -5,7 +5,7 @@
 
   var SYNC_CODE_KEY = 'ohvertime_roster_sync_code_v1';
   var SHARED_PROPS_KEY = 'ohvertime_shared_properties_v1';
-  var RECEIPT_APP_URL = 'https://antonioraph.github.io/rent-receipts/';
+  var RECEIPT_APP_URL = 'https://antonioraph.github.io/rent_receipt/';
   var CLOUD_BASE_URL = 'https://ohvertime-ledger-default-rtdb.firebaseio.com/rosters';
 
   var properties = [];
