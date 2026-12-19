@@ -27,6 +27,34 @@
   function escapeHTML(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  function formatTenantNames(p) {
+    if (p.occupancy !== 'Occupied') return 'Vacant';
+    var names = [];
+    if (p.tenant && p.tenant.trim()) names.push(p.tenant.trim());
+    if (Array.isArray(p.coTenants)) {
+      p.coTenants.forEach(function (ct) {
+        if (ct && ct.name && ct.name.trim()) names.push(ct.name.trim());
+      });
+    }
+    return names.length ? names.join(' & ') : 'Unnamed';
+  }
+  function addCoTenantRow(data) {
+    var wrap = document.getElementById('cotenants-container');
+    if (!wrap) return;
+    var row = document.createElement('div');
+    row.className = 'cotenant-row';
+    row.style.cssText = 'display:grid;grid-template-columns:1fr auto;gap:6px;padding-top:6px;border-top:1px solid var(--border);';
+    row.innerHTML =
+      '<div style="display:grid;grid-template-columns:1fr;gap:6px;">' +
+        '<input type="text" class="ct-name" placeholder="Co-tenant full name" value="' + escapeHTML(data && data.name ? data.name : '') + '" />' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
+          '<input type="tel" class="ct-phone" placeholder="Phone (optional)" value="' + escapeHTML(data && data.phone ? data.phone : '') + '" />' +
+          '<input type="email" class="ct-email" placeholder="Email (optional)" value="' + escapeHTML(data && data.email ? data.email : '') + '" />' +
+        '</div>' +
+      '</div>' +
+      '<button type="button" class="chip-btn" style="align-self:start;color:#fca5a5;" onclick="this.parentElement.remove()">&#10005;</button>';
+    wrap.appendChild(row);
+  }
   function ordinalDay(n) {
     var d = Number(n || 1);
     var mod100 = d % 100;
@@ -51,18 +79,18 @@
   function buildReceiptLink(p) {
     var params = new URLSearchParams({
       property: p.address || '',
-      tenant: p.tenant || '',
+      tenant: formatTenantNames(p),
       amount: String(p.rent || ''),
       date: todayISO()
     });
     return RECEIPT_APP_URL + '?' + params.toString();
   }
 
-    function publishSharedAddresses() {
+  function publishSharedAddresses() {
     var addrs = properties.map(function (p) { return p.address; }).filter(Boolean);
     R.safeStorage.set(SHARED_PROPS_KEY, JSON.stringify(addrs));
     var roster = properties.map(function (p) {
-      return { property: p.address, tenant: p.tenant || '', rent: Number(p.rent || 800) };
+      return { property: p.address, tenant: formatTenantNames(p), rent: Number(p.rent || 800) };
     }).filter(function (r) { return r.property; });
     R.safeStorage.set('ohvertime_shared_roster_v1', JSON.stringify(roster));
   }
@@ -185,6 +213,13 @@
     document.getElementById('prop-lease-start').value = prop ? (prop.leaseStart || '') : '';
     document.getElementById('prop-lease-end').value = prop ? (prop.leaseEnd || '') : '';
     document.getElementById('prop-notes').value = prop ? (prop.notes || '') : '';
+    var ctWrap = document.getElementById('cotenants-container');
+    if (ctWrap) {
+      ctWrap.innerHTML = '';
+      if (prop && Array.isArray(prop.coTenants)) {
+        prop.coTenants.forEach(function (ct) { addCoTenantRow(ct); });
+      }
+    }
     switchTab('form');
   }
 
@@ -219,7 +254,8 @@
       if (stFilter === 'Occupied' && p.occupancy !== 'Occupied') return false;
       if (stFilter === 'Vacant' && p.occupancy !== 'Vacant') return false;
       if (stFilter === 'Unpaid' && !(p.occupancy === 'Occupied' && st.code !== 'Paid')) return false;
-      if (q && ![p.address, p.unit, p.tenant, p.phone, p.notes].filter(Boolean).join(' ').toLowerCase().includes(q)) return false;
+      var ctText = Array.isArray(p.coTenants) ? p.coTenants.map(function (c) { return (c.name || '') + ' ' + (c.phone || ''); }).join(' ') : '';
+      if (q && ![p.address, p.unit, p.tenant, ctText, p.phone, p.notes].filter(Boolean).join(' ').toLowerCase().includes(q)) return false;
       return true;
     });
 
@@ -249,7 +285,7 @@
         '<div class="badges">' + (p.occupancy === 'Occupied' ? getLeaseBadge(p.leaseEnd) : '') +
         '<span class="badge b-vacant">' + unitPhotos.length + ' photo' + (unitPhotos.length === 1 ? '' : 's') + '</span></div>' +
         '<div class="info-grid">' +
-        '<div><div class="info-lbl">Tenant</div><div class="info-val">' + escapeHTML(p.occupancy === 'Occupied' ? (p.tenant || 'Unnamed') : 'Vacant') + '</div></div>' +
+        '<div><div class="info-lbl">Tenant</div><div class="info-val">' + escapeHTML(formatTenantNames(p)) + '</div></div>' +
         '<div><div class="info-lbl">Monthly Rent</div><div class="info-val" style="color:#34d399;">' + formatMoney(p.rent) + '/mo</div></div>' +
         '<div><div class="info-lbl">Deposit Held</div><div class="info-val">' + formatMoney(p.deposit || 0) + '</div></div>' +
         '<div><div class="info-lbl">Lease Term</div><div class="info-val">' + escapeHTML((p.leaseStart || '—') + ' to ' + (p.leaseEnd || 'MTM')) + '</div></div>' +
@@ -299,6 +335,9 @@
   }
 
   function bindEvents() {
+    document.getElementById('btn-add-cotenant').addEventListener('click', function () {
+      addCoTenantRow();
+    });
     document.getElementById('header-sync-pill').addEventListener('click', openSyncModal);
     document.getElementById('btn-top-sync').addEventListener('click', openSyncModal);
     document.getElementById('btn-top-add').addEventListener('click', function () { openFormForEdit(null); });
@@ -329,7 +368,7 @@
         await R.putProperty(prop);
         if (syncCode) scheduleCloudSync();
         renderRoster();
-        if (markingPaid && confirm('Marked Rent Paid for ' + mo + '. Open Rent Receipt generator pre-filled for ' + (prop.tenant || prop.address) + '?')) {
+        if (markingPaid && confirm('Marked Rent Paid for ' + mo + '. Open Rent Receipt generator pre-filled for ' + formatTenantNames(prop) + '?')) {
           window.location.href = buildReceiptLink(prop);
           return;
         }
@@ -369,6 +408,13 @@
         leaseStart: document.getElementById('prop-lease-start').value,
         leaseEnd: document.getElementById('prop-lease-end').value,
         notes: document.getElementById('prop-notes').value.trim(),
+        coTenants: Array.from(document.querySelectorAll('#cotenants-container .cotenant-row')).map(function (row) {
+          return {
+            name: row.querySelector('.ct-name').value.trim(),
+            phone: row.querySelector('.ct-phone').value.trim(),
+            email: row.querySelector('.ct-email').value.trim()
+          };
+        }).filter(function (ct) { return ct.name; }),
         paidMonths: existing && existing.paidMonths ? existing.paidMonths : {}
       };
       if (existing) {
@@ -456,7 +502,7 @@
       var lines = ['Company,Address,Unit,Status,Tenant,Phone,Email,Monthly Rent,Deposit Held,Due Day,Lease Start,Lease End,Current Month Status,Notes'];
       properties.forEach(function (p) {
         var st = getRentStatus(p);
-        lines.push(['Ohvertime Properties LLC', p.address, p.unit || '', p.occupancy, p.tenant || '', p.phone || '', p.email || '', Number(p.rent || 0).toFixed(2), Number(p.deposit || 0).toFixed(2), p.dueDay || 1, p.leaseStart || '', p.leaseEnd || '', st.label, p.notes || ''].map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','));
+        lines.push(['Ohvertime Properties LLC', p.address, p.unit || '', p.occupancy, p.occupancy === 'Occupied' ? formatTenantNames(p) : '', p.phone || '', p.email || '', Number(p.rent || 0).toFixed(2), Number(p.deposit || 0).toFixed(2), p.dueDay || 1, p.leaseStart || '', p.leaseEnd || '', st.label, p.notes || ''].map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','));
       });
       var blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href = url; a.download = 'Ohvertime_Rent_Roll_' + todayISO() + '.csv'; a.click(); URL.revokeObjectURL(url);
@@ -512,6 +558,7 @@
         leaseStart: '',
         leaseEnd: '',
         notes: 'Bethesda rental unit',
+        coTenants: [],
         paidMonths: {}
       };
       properties.push(seed);
